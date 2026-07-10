@@ -189,11 +189,13 @@ export default function DashboardPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search projects or clients…"
+                  aria-label="Search analyses"
                   className="input-base pl-9 sm:w-64"
                 />
               </div>
               <select
                 value={filter}
+                aria-label="Filter analyses"
                 onChange={(e) => setFilter(e.target.value as ScopeFilter)}
                 className="input-base sm:w-44"
               >

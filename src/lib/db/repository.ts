@@ -1,5 +1,5 @@
 import type { AnalysisResult } from "@/types";
-import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase";
+import { getSupabaseAdmin } from "./supabase";
 import { readAllLocal, saveLocal, deleteLocal } from "./localStore";
 
 const TABLE = "analyses";

@@ -83,8 +83,10 @@ FROM_NAME=Your Agency
 ## Supabase (optional)
 
 1. Create a Supabase project.
-2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL editor (creates the `analyses` table with per-user RLS).
-3. Add the three Supabase env vars. Auth and history automatically switch from local mode to Supabase.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor (creates the `analyses` table with RLS policies).
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to your env. Auth and history automatically switch from local mode to Supabase.
+
+> **Note:** A `SUPABASE_SERVICE_ROLE_KEY` is **not required**. The app uses the anon key server-side with RLS policies that permit all operations (the server is the trusted proxy). Adding the service role key is optional and provides no additional functionality in the current architecture.
 
 ## Tech Stack
 
