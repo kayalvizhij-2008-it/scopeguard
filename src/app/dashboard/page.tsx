@@ -38,7 +38,10 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<ScopeFilter>("all");
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     fetch(`/api/history?userId=${encodeURIComponent(user.id)}`)
       .then((r) => r.json())

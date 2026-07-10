@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Wand2 } from "lucide-react";
+import { Sparkles, Wand as Wand2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
@@ -56,7 +56,7 @@ export function AnalysisForm({
     }
     setLoading(true);
     try {
-      const body: AnalyzeRequestBody & { userId?: string } = {
+      const body: AnalyzeRequestBody = {
         projectName,
         clientName,
         scopeOfWork,

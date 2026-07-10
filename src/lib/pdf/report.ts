@@ -5,6 +5,13 @@ import autoTable from "jspdf-autotable";
 import { formatINR } from "@/lib/utils";
 import type { AnalysisResult } from "@/types";
 
+// Augment jsPDF type to include lastAutoTable from jspdf-autotable plugin
+declare module "jspdf" {
+  interface jsPDF {
+    lastAutoTable: { finalY: number };
+  }
+}
+
 const BRAND = {
   primary: [15, 76, 58] as [number, number, number],
   secondary: [201, 123, 54] as [number, number, number],
@@ -127,7 +134,6 @@ export function buildReport(analysis: AnalysisResult): jsPDF {
   });
 
   // Revenue Recovery + Recommended Actions
-  // @ts-expect-error lastAutoTable is added by the autotable plugin at runtime
   let afterTableY: number = doc.lastAutoTable?.finalY ?? y + 40;
   afterTableY += 28;
   if (afterTableY > doc.internal.pageSize.getHeight() - 160) {
@@ -185,21 +191,38 @@ export function buildReport(analysis: AnalysisResult): jsPDF {
 }
 
 export function downloadReport(analysis: AnalysisResult) {
-  const doc = buildReport(analysis);
-  doc.save(`ScopeGuard-${analysis.projectName.replace(/\s+/g, "-")}.pdf`);
+  try {
+    const doc = buildReport(analysis);
+    doc.save(`ScopeGuard-${analysis.projectName.replace(/\s+/g, "-")}.pdf`);
+  } catch (err) {
+    console.error("[PDF] Download failed:", err);
+    throw err;
+  }
 }
 
 export function reportDataUri(analysis: AnalysisResult): string {
   return buildReport(analysis).output("datauristring");
 }
 
+/** Returns a base64-encoded PDF string (data URI format) suitable for email attachments. */
 export function reportBase64(analysis: AnalysisResult): string {
   return buildReport(analysis).output("datauristring");
 }
 
 export function printReport(analysis: AnalysisResult) {
-  const doc = buildReport(analysis);
-  doc.autoPrint();
-  const url = doc.output("bloburl");
-  window.open(url as unknown as string, "_blank");
+  try {
+    const doc = buildReport(analysis);
+    const blob = doc.output("blob");
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, "_blank");
+    if (win) {
+      win.addEventListener("load", () => {
+        win.print();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+    }
+  } catch (err) {
+    console.error("[PDF] Print failed:", err);
+    throw err;
+  }
 }

@@ -64,6 +64,7 @@ export interface AnalyzeRequestBody {
   messages: string;
   hourlyRate?: number;
   provider?: AIProvider;
+  userId?: string;
 }
 
 export interface EmailSendRequest {

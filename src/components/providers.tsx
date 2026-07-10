@@ -2,9 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import { CircleCheck as CheckCircle2, CircleAlert as AlertCircle, Info, X } from "lucide-react";
 import { generateId } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/useAuthStore";
+import { getSupabaseBrowser } from "@/lib/db/supabase";
 
 /* ----------------------------- Theme ----------------------------- */
 type Theme = "light" | "dark";
@@ -47,14 +48,37 @@ const toastIcon = {
 export function Providers({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const hydrate = useAuthStore((s) => s.hydrate);
+  const { hydrate, setUser } = useAuthStore();
 
   useEffect(() => {
     const stored = (localStorage.getItem("scopeguard.theme") as Theme) || "light";
     setTheme(stored);
     document.documentElement.classList.toggle("dark", stored === "dark");
     hydrate();
-  }, [hydrate]);
+
+    // Subscribe to Supabase auth state changes so session updates are reflected immediately
+    const supabase = getSupabaseBrowser();
+    if (!supabase) return;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      (async () => {
+        const u = session?.user;
+        if (u) {
+          setUser({
+            id: u.id,
+            email: u.email ?? "",
+            name: String(u.user_metadata?.name ?? u.email?.split("@")[0] ?? "User"),
+          });
+        } else {
+          setUser(null);
+        }
+      })();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [hydrate, setUser]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {

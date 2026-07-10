@@ -63,7 +63,7 @@ export function RevenueBreakdownChart({ requests }: { requests: ClassifiedReques
         />
         <Bar dataKey="value" radius={[6, 6, 0, 0]}>
           {data.map((d, i) => (
-            <Cell key={i} fill={SEVERITY_COLORS[d.severity] ?? "#0F4C3A"} />
+            <Cell key={`${d.name}-${i}`} fill={SEVERITY_COLORS[d.severity] ?? "#0F4C3A"} />
           ))}
         </Bar>
       </BarChart>

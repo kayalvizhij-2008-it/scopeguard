@@ -85,7 +85,9 @@ export function buildMockAnalysis(input: AnalyzeRequestBody): AIAnalysis {
     .filter((r) => r.scope === "out_of_scope")
     .reduce((sum, r) => sum + r.estimatedHours * (input.hourlyRate ?? 6000), 0);
 
-  const summary = `Across ${project} for ${client}, ScopeGuard detected ${requests.filter((r) => r.scope === "out_of_scope").length} clearly out-of-scope requests and ${requests.filter((r) => r.scope === "ambiguous").length} ambiguous item to clarify. Recovering the out-of-scope work represents roughly ₹${recoverable.toLocaleString("en-IN")} in billable revenue currently being given away for free.`;
+  const outOfScopeCount = requests.filter((r) => r.scope === "out_of_scope").length;
+  const ambiguousCount = requests.filter((r) => r.scope === "ambiguous").length;
+  const summary = `Across ${project} for ${client}, ScopeGuard detected ${outOfScopeCount} clearly out-of-scope request${outOfScopeCount === 1 ? "" : "s"} and ${ambiguousCount} ambiguous item${ambiguousCount === 1 ? "" : "s"} to clarify. Recovering the out-of-scope work represents roughly ₹${recoverable.toLocaleString("en-IN")} in billable revenue currently being given away for free.`;
 
   return {
     requests,

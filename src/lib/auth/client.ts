@@ -90,7 +90,7 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
       user: {
         id: u.id,
         email: u.email ?? email,
-        name: (u.user_metadata?.name as string) ?? email.split("@")[0],
+        name: String(u.user_metadata?.name ?? email.split("@")[0]),
       },
     };
   }
@@ -145,13 +145,14 @@ export async function sendPasswordReset(email: string): Promise<AuthResponse> {
 export async function restoreSession(): Promise<AuthUser | null> {
   const supabase = getSupabaseBrowser();
   if (supabase) {
-    const { data } = await supabase.auth.getUser();
-    const u = data.user;
+    // Use getSession() first (reads from storage, no network) for fast init.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const u = sessionData.session?.user;
     if (!u) return null;
     return {
       id: u.id,
       email: u.email ?? "",
-      name: (u.user_metadata?.name as string) ?? (u.email?.split("@")[0] ?? "User"),
+      name: String(u.user_metadata?.name ?? u.email?.split("@")[0] ?? "User"),
     };
   }
   if (typeof window === "undefined") return null;

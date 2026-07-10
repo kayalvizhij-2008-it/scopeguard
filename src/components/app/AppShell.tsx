@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, ScanSearch, LogOut, Menu, X, Loader2 } from "lucide-react";
+import { LayoutDashboard, ScanSearch, LogOut, Menu, Loader as Loader2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuthStore } from "@/lib/store/useAuthStore";
@@ -72,7 +72,7 @@ export function AppShell({
                   : "text-brand-text hover:bg-black/5 dark:text-[#e7ece9] dark:hover:bg-white/5"
               )}
             >
-              <item.icon className="h-4.5 w-4.5" />
+              <item.icon className="h-4 w-4" />
               {item.label}
             </Link>
           );
@@ -130,20 +130,13 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-black/5 bg-brand-bg/80 px-4 backdrop-blur dark:border-white/10 dark:bg-[#0b1512]/80 sm:px-6">
           <button
             className="lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
           >
             <Menu className="h-6 w-6 text-brand-text dark:text-[#e7ece9]" />
           </button>
           <div className="hidden lg:block" />
-          <div className="flex items-center gap-2">
-            {mobileOpen && (
-              <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
-                <X className="h-6 w-6" />
-              </button>
-            )}
-            <ThemeToggle />
-          </div>
+          <ThemeToggle />
         </header>
         <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>

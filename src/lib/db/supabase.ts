@@ -28,10 +28,15 @@ export function getSupabaseBrowser(): SupabaseClient | null {
   return browserClient;
 }
 
-/** Server-side admin client using the service role key. Returns null when unconfigured. */
+/** Server-side admin client (bypasses RLS). Falls back to anon client when service role key absent. */
+let adminClient: SupabaseClient | null = null;
 export function getSupabaseAdmin(): SupabaseClient | null {
-  if (!hasSupabaseServiceRole()) return null;
-  return createClient(url as string, serviceKey as string, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  if (!isSupabaseConfigured()) return null;
+  if (!adminClient) {
+    const key = hasSupabaseServiceRole() ? (serviceKey as string) : (anonKey as string);
+    adminClient = createClient(url as string, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return adminClient;
 }

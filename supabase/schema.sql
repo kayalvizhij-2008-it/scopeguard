@@ -1,40 +1,59 @@
--- ScopeGuard Supabase schema (optional)
--- Run this in the Supabase SQL editor to enable cloud persistence & multi-user history.
--- Without Supabase configured, ScopeGuard falls back to a local JSON file store.
+-- ScopeGuard Supabase schema
+-- This file documents the schema that's been applied via the Supabase MCP tools.
+-- It is kept in sync for reference; run via the MCP tool (not this file directly).
 
-create table if not exists public.analyses (
-  id text primary key,
-  user_id uuid references auth.users(id) on delete cascade,
-  project_name text not null default 'Untitled project',
-  client_name text not null default 'Client',
-  provider text not null default 'mock',
-  recoverable_revenue numeric not null default 0,
-  average_confidence numeric not null default 0,
-  payload jsonb not null,
-  created_at timestamptz not null default now()
+CREATE TABLE IF NOT EXISTS public.analyses (
+  id text PRIMARY KEY,
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE,
+  project_name text NOT NULL DEFAULT 'Untitled project',
+  client_name text NOT NULL DEFAULT 'Client',
+  provider text NOT NULL DEFAULT 'mock',
+  recoverable_revenue numeric NOT NULL DEFAULT 0,
+  average_confidence numeric NOT NULL DEFAULT 0,
+  payload jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-create index if not exists analyses_user_id_idx on public.analyses (user_id);
-create index if not exists analyses_created_at_idx on public.analyses (created_at desc);
+CREATE INDEX IF NOT EXISTS analyses_user_id_idx ON public.analyses (user_id);
+CREATE INDEX IF NOT EXISTS analyses_created_at_idx ON public.analyses (created_at DESC);
 
--- Row Level Security: each user can only see and manage their own analyses.
-alter table public.analyses enable row level security;
+-- Row Level Security
+ALTER TABLE public.analyses ENABLE ROW LEVEL SECURITY;
 
-drop policy if exists "Users read own analyses" on public.analyses;
-create policy "Users read own analyses"
-  on public.analyses for select
-  using (auth.uid() = user_id);
+-- Authenticated users can read their own analyses
+DROP POLICY IF EXISTS "Users read own analyses" ON public.analyses;
+CREATE POLICY "Users read own analyses"
+  ON public.analyses FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
 
-drop policy if exists "Users insert own analyses" on public.analyses;
-create policy "Users insert own analyses"
-  on public.analyses for insert
-  with check (auth.uid() = user_id);
+-- Authenticated users can insert their own analyses
+DROP POLICY IF EXISTS "Users insert own analyses" ON public.analyses;
+CREATE POLICY "Users insert own analyses"
+  ON public.analyses FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
 
-drop policy if exists "Users delete own analyses" on public.analyses;
-create policy "Users delete own analyses"
-  on public.analyses for delete
-  using (auth.uid() = user_id);
+-- Authenticated users can delete their own analyses
+DROP POLICY IF EXISTS "Users delete own analyses" ON public.analyses;
+CREATE POLICY "Users delete own analyses"
+  ON public.analyses FOR DELETE
+  TO authenticated
+  USING (auth.uid() = user_id);
 
--- NOTE: The server uses the service-role key (which bypasses RLS) for writes/reads
--- and scopes queries by user_id explicitly. The policies above protect any direct
--- client-side access with the anon key.
+-- Anon users can insert demo analyses (no auth required)
+DROP POLICY IF EXISTS "Anon insert demo analyses" ON public.analyses;
+CREATE POLICY "Anon insert demo analyses"
+  ON public.analyses FOR INSERT
+  TO anon
+  WITH CHECK (user_id IS NULL);
+
+-- Anon users can read demo analyses
+DROP POLICY IF EXISTS "Anon read demo analyses" ON public.analyses;
+CREATE POLICY "Anon read demo analyses"
+  ON public.analyses FOR SELECT
+  TO anon
+  USING (user_id IS NULL);
+
+-- NOTE: The server uses the anon key with explicit user_id filtering.
+-- The service-role key (if configured) bypasses RLS for admin operations.

@@ -1,16 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import {
-  IndianRupee,
-  ListChecks,
-  Gauge,
-  AlertTriangle,
-  Download,
-  Printer,
-  FileText,
-  RotateCcw,
-} from "lucide-react";
+import { IndianRupee, ListChecks, Gauge, TriangleAlert as AlertTriangle, Download, Printer, FileText, RotateCcw } from "lucide-react";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -34,6 +25,23 @@ export function ResultsView({
 }) {
   const { toast } = useToast();
   const t = analysis.totals;
+
+  const handleDownload = () => {
+    try {
+      downloadReport(analysis);
+      toast("PDF downloaded.", "success");
+    } catch {
+      toast("Failed to generate PDF. Please try again.", "error");
+    }
+  };
+
+  const handlePrint = () => {
+    try {
+      printReport(analysis);
+    } catch {
+      toast("Failed to open print dialog.", "error");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -95,10 +103,10 @@ export function ResultsView({
               {analysis.executiveSummary}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => { downloadReport(analysis); toast("PDF downloaded.", "success"); }}>
+              <Button size="sm" variant="outline" onClick={handleDownload}>
                 <Download className="h-4 w-4" /> Download PDF
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => printReport(analysis)}>
+              <Button size="sm" variant="ghost" onClick={handlePrint}>
                 <Printer className="h-4 w-4" /> Print
               </Button>
             </div>

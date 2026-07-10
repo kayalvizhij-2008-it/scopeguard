@@ -1,12 +1,12 @@
 import type { AnalysisResult } from "@/types";
-import { getSupabaseAdmin } from "./supabase";
+import { getSupabaseAdmin, isSupabaseConfigured } from "./supabase";
 import { readAllLocal, saveLocal, deleteLocal } from "./localStore";
 
 const TABLE = "analyses";
 
 /**
- * Persist an analysis. Uses Supabase when a service role key is configured,
- * otherwise falls back to a local JSON file store so the app works out of the box.
+ * Persist an analysis. Uses Supabase when configured (even with anon key),
+ * otherwise falls back to a local JSON file store.
  */
 export async function saveAnalysis(analysis: AnalysisResult, userId?: string): Promise<void> {
   const admin = getSupabaseAdmin();
@@ -23,7 +23,6 @@ export async function saveAnalysis(analysis: AnalysisResult, userId?: string): P
       created_at: analysis.createdAt,
     });
     if (!error) return;
-    // If the table doesn't exist yet, degrade to local store instead of failing the request.
     console.warn("[repository] Supabase insert failed, using local store:", error.message);
   }
   await saveLocal(analysis);
@@ -32,15 +31,23 @@ export async function saveAnalysis(analysis: AnalysisResult, userId?: string): P
 export async function listAnalyses(userId?: string): Promise<AnalysisResult[]> {
   const admin = getSupabaseAdmin();
   if (admin) {
-    let query = admin.from(TABLE).select("payload").order("created_at", { ascending: false }).limit(500);
-    if (userId) query = query.eq("user_id", userId);
+    let query = admin.from(TABLE).select("payload").order("created_at", { ascending: false }).limit(200);
+    if (userId) {
+      query = query.eq("user_id", userId);
+    } else {
+      query = query.is("user_id", null);
+    }
     const { data, error } = await query;
     if (!error && data) {
       return data.map((row) => row.payload as AnalysisResult);
     }
     console.warn("[repository] Supabase list failed, using local store:", error?.message);
   }
-  return readAllLocal();
+  const all = await readAllLocal();
+  if (userId) {
+    return all.filter((a) => (a as AnalysisResult & { userId?: string }).userId === userId);
+  }
+  return all;
 }
 
 export async function deleteAnalysis(id: string, userId?: string): Promise<void> {
